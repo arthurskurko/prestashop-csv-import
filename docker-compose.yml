@@ -1,0 +1,43 @@
+version: "3.8"
+
+services:
+  db:
+    image: mysql:5.7
+    command: --sql-mode="" --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: prestashop
+      MYSQL_USER: prestashop
+      MYSQL_PASSWORD: prestashop
+    volumes:
+      - dbdata:/var/lib/mysql
+    ports:
+      - "3308:3306"
+
+  prestashop:
+    image: prestashop/prestashop:1.7.8.11
+    depends_on:
+      - db
+    environment:
+      PS_DEV_MODE: 1
+      PS_INSTALL_AUTO: 1
+      PS_DOMAIN: localhost:8080
+      DB_SERVER: db
+      DB_NAME: prestashop
+      DB_USER: prestashop
+      DB_PASSWD: prestashop
+      DB_PREFIX: ps_
+      PS_LANGUAGE: en
+      PS_COUNTRY: EE
+      PS_FOLDER_ADMIN: admin123
+      PS_FOLDER_INSTALL: install
+    ports:
+      - "8080:80"
+    volumes:
+      - psdata:/var/www/html
+      - ./modules/csvcartimport:/var/www/html/modules/csvcartimport
+      - ./php-ini-overrides.ini:/usr/local/etc/php/conf.d/99-overrides.ini
+
+volumes:
+  dbdata:
+  psdata:
