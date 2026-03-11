@@ -67,6 +67,42 @@
           </table>
         </div>
       {/if}
+
+      {* update cart icon quantity client‑side so header reflects the new total immediately *}
+      <script type="text/javascript">
+        (function() {
+          var newCount = {$cart_products_count|default:0|intval};
+
+          // update simple count span if present
+          var qtyElem = document.querySelector('.cart-products-count');
+          if (qtyElem) {
+            qtyElem.textContent = '(' + newCount + ')';
+            var parent = qtyElem.closest('.blockcart');
+            if (parent) {
+                parent.classList.toggle('active', newCount > 0);
+                parent.classList.toggle('inactive', newCount === 0);
+            }
+          }
+
+          // if the cart block supports a refresh url we can also re‑fetch it
+          var block = document.querySelector('#_desktop_cart .blockcart');
+          if (block && block.dataset && block.dataset.refreshUrl) {
+            fetch(block.dataset.refreshUrl, { credentials: 'same-origin' })
+              .then(function(r) { return r.text(); })
+              .then(function(html) {
+                var parser = new DOMParser();
+                var doc = parser.parseFromString(html, 'text/html');
+                var newBlock = doc.querySelector('#_desktop_cart .blockcart');
+                if (newBlock) {
+                  block.parentNode.replaceChild(newBlock, block);
+                }
+              })
+              .catch(function() {
+                // ignore errors – the manual count update above is usually enough
+              });
+          }
+        })();
+      </script>
     {/if}
   </div>
 {/block}

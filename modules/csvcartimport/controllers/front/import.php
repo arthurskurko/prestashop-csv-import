@@ -20,8 +20,30 @@ class CsvCartImportImportModuleFrontController extends ModuleFrontController
 
         $report = null;
 
+        // handle POSTed CSV and then redirect (PRG) to avoid duplicate imports
         if (Tools::isSubmit('submitCsvCartImport')) {
             $report = $this->handleUpload();
+            Cart::resetStaticCache();
+
+            // persist the report across the redirect using the customer's cookie
+            $this->context->cookie->csvcartimport_report = base64_encode(serialize($report));
+            $this->context->cookie->write();
+
+            Tools::redirect($this->context->link->getModuleLink($this->module->name, 'import'));
+        }
+
+        // if we arrive after a redirect, read the saved report and clear it
+        if (isset($this->context->cookie->csvcartimport_report)) {
+            $report = @unserialize(base64_decode($this->context->cookie->csvcartimport_report));
+            unset($this->context->cookie->csvcartimport_report);
+            $this->context->cookie->write();
+        }
+
+        // compute current count for use by template/JS; after redirect the cart
+        // will already reflect the imported items, so header should be correct
+        $currentCount = 0;
+        if ($this->context->cart && $this->context->cart->id) {
+            $currentCount = (int)$this->context->cart->nbProducts();
         }
 
         $this->context->smarty->assign(array(
@@ -31,6 +53,7 @@ class CsvCartImportImportModuleFrontController extends ModuleFrontController
             'report' => $report,
             'max_size_mb' => 2,
             'max_rows' => 2000,
+            'cart_products_count' => $currentCount,
         ));
 
         $this->setTemplate('module:csvcartimport/views/templates/front/import.tpl');

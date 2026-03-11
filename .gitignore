@@ -1,0 +1,15 @@
+# Ignore copied PrestaShop core (copied from container)
+prestashop-core/
+
+# PHP vendor
+vendor/
+
+# Node
+node_modules/
+
+# VS Code
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
